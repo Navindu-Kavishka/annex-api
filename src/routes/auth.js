@@ -3,7 +3,9 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { body } = require('express-validator');
 const User = require('../models/User');
+const requireAuth = require('../middleware/auth');
 const checkValidation = require('../middleware/validate');
+const { pickFields } = require('../lib/fields');
 
 const router = express.Router();
 
@@ -39,6 +41,47 @@ router.post('/register', registerRules, checkValidation, async (req, res) => {
   });
 
   return res.status(201).json({ token: signToken(user._id), user });
+});
+
+const loginRules = [
+  body('email').isEmail().withMessage('Enter a valid email').normalizeEmail(),
+  body('password').notEmpty().withMessage('Password is required'),
+];
+
+router.post('/login', loginRules, checkValidation, async (req, res) => {
+  const user = await User.findOne({ email: req.body.email });
+  const passwordMatches = user && (await bcrypt.compare(req.body.password, user.passwordHash));
+
+  if (!passwordMatches) {
+    // Same answer for "no such email" and "wrong password": do not tell
+    // strangers which emails are registered.
+    return res.status(401).json({
+      error: 'unauthorized',
+      message: 'Email or password is wrong',
+    });
+  }
+
+  return res.json({ token: signToken(user._id), user });
+});
+
+router.get('/me', requireAuth, async (req, res) => {
+  const user = await User.findById(req.userId);
+  if (!user) {
+    return res.status(401).json({ error: 'unauthorized', message: 'Account no longer exists' });
+  }
+  return res.json(user);
+});
+
+const profileRules = [
+  body('name').optional().trim().isLength({ min: 1, max: 60 }).withMessage('Name is required (max 60 characters)'),
+  body('phone').optional({ values: 'falsy' }).isLength({ max: 20 }).withMessage('Phone is too long'),
+];
+
+router.put('/me', requireAuth, profileRules, checkValidation, async (req, res) => {
+  const user = await User.findByIdAndUpdate(req.userId, pickFields(req.body, ['name', 'phone']), {
+    returnDocument: 'after',
+  });
+  return res.json(user);
 });
 
 module.exports = router;
