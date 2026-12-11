@@ -22,3 +22,6 @@ app.get('/api/v1/health', (req, res) => {
 app.use('/api/v1', routes);
 
 app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;
