@@ -1,0 +1,499 @@
+@baseUrl = http://localhost:3000/api/v1
+# After you deploy (1.17), swap the line above for your Render URL, e.g.
+# @baseUrl = https://annex-api.onrender.com/api/v1
+
+# These variables fill themselves in. "# @name loginAmal" gives a request a
+# name, and {{loginAmal.response.body.$.token}} reads "token" from its last
+# response. So run the blocks top to bottom: a block can only read blocks that
+# already ran. Hover over a {{variable}} in VS Code to see its value.
+@token = {{loginAmal.response.body.$.token}}
+@tokenB = {{loginBina.response.body.$.token}}
+@userId = {{loginAmal.response.body.$.user.id}}
+@userIdB = {{loginBina.response.body.$.user.id}}
+@houseId = {{createHouse.response.body.$.id}}
+@inviteCode = {{createHouse.response.body.$.inviteCode}}
+@memberIdB = {{members.response.body.$[1].id}}
+@itemId = {{addItem.response.body.$.id}}
+
+### Health - no token needed
+# expect 200 {"status":"ok"}
+GET {{baseUrl}}/health
+
+### Register Amal
+# expect 201 the first time, 409 email_taken when you run the file again
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Amal",
+  "email": "amal@example.com",
+  "phone": "0771234567",
+  "password": "secret123"
+}
+
+### Register Bina
+# expect 201 the first time, 409 email_taken when you run the file again
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Bina",
+  "email": "bina@example.com",
+  "phone": "0777654321",
+  "password": "secret123"
+}
+
+### Register Amal again
+# expect 409 email_taken
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Amal",
+  "email": "amal@example.com",
+  "phone": "0771234567",
+  "password": "secret123"
+}
+
+### Register with a bad email
+# expect 400 validation_failed, fields.email
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Nobody",
+  "email": "not-an-email",
+  "phone": "0770000000",
+  "password": "secret123"
+}
+
+### Login Amal
+# expect 200 - fills @token and @userId
+# @name loginAmal
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "amal@example.com",
+  "password": "secret123"
+}
+
+### Login Bina
+# expect 200 - fills @tokenB and @userIdB
+# @name loginBina
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "bina@example.com",
+  "password": "secret123"
+}
+
+### Login with a wrong password
+# expect 401
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "amal@example.com",
+  "password": "wrong-password"
+}
+
+### Who am I - without a token
+# expect 401
+GET {{baseUrl}}/auth/me
+
+### Who am I
+# expect 200, no passwordHash in the body
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+### Update my profile
+# expect 200 with the new name
+PUT {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Amal Perera"
+}
+
+### Create a house
+# expect 201 - Amal is its admin; fills @houseId and @inviteCode
+# @name createHouse
+POST {{baseUrl}}/houses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Malabe Annex",
+  "address": "12 Temple Road, Malabe"
+}
+
+### My houses
+# expect 200, a list with the house
+GET {{baseUrl}}/houses/mine
+Authorization: Bearer {{token}}
+
+### Bina reads the house before joining
+# expect 403 forbidden
+GET {{baseUrl}}/houses/{{houseId}}
+Authorization: Bearer {{tokenB}}
+
+### Bina joins with the invite code
+# expect 200 with the house
+POST {{baseUrl}}/houses/join
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "inviteCode": "{{inviteCode}}"
+}
+
+### Bina joins again
+# expect 200 again - joining twice changes nothing
+POST {{baseUrl}}/houses/join
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "inviteCode": "{{inviteCode}}"
+}
+
+### Join with a wrong code
+# expect 404 not_found
+POST {{baseUrl}}/houses/join
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "inviteCode": "ZZZZZZ"
+}
+
+### Bina reads the house
+# expect 200
+GET {{baseUrl}}/houses/{{houseId}}
+Authorization: Bearer {{tokenB}}
+
+### Rename the house
+# expect 200, version 2
+PUT {{baseUrl}}/houses/{{houseId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Malabe Home",
+  "version": 1
+}
+
+### Rename again with the old version
+# expect 409 version_conflict, server.version 2
+PUT {{baseUrl}}/houses/{{houseId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Malabe Home",
+  "version": 1
+}
+
+### Bina tries to rename - she is not an admin
+# expect 403 forbidden
+PUT {{baseUrl}}/houses/{{houseId}}
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "name": "Bina's House",
+  "version": 2
+}
+
+### Members
+# expect 200, Amal (admin) first, then Bina - fills @memberIdB
+# @name members
+GET {{baseUrl}}/houses/{{houseId}}/members
+Authorization: Bearer {{token}}
+
+### Make Bina an admin
+# expect 200, role admin, version 2
+PUT {{baseUrl}}/houses/{{houseId}}/members/{{memberIdB}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "role": "admin",
+  "version": 1
+}
+
+### Shopping list - empty
+# expect 200 []
+GET {{baseUrl}}/houses/{{houseId}}/shopping-items
+Authorization: Bearer {{token}}
+
+### Add a shopping item with an id made by the client
+# expect 201, version 1 - fills @itemId
+# @name addItem
+POST {{baseUrl}}/houses/{{houseId}}/shopping-items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "id": "{{$guid}}",
+  "name": "Rice 5kg",
+  "quantity": "1"
+}
+
+### Send the same item again (a retry)
+# expect 200, the same item - not a second one
+POST {{baseUrl}}/houses/{{houseId}}/shopping-items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "id": "{{itemId}}",
+  "name": "Rice 5kg",
+  "quantity": "1"
+}
+
+### Add an item without a name
+# expect 400 validation_failed, fields.name
+POST {{baseUrl}}/houses/{{houseId}}/shopping-items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": "2"
+}
+
+### Shopping list - one item
+# expect 200, exactly one item
+GET {{baseUrl}}/houses/{{houseId}}/shopping-items
+Authorization: Bearer {{tokenB}}
+
+### Tick the item as bought
+# expect 200, bought true, version 2
+PUT {{baseUrl}}/houses/{{houseId}}/shopping-items/{{itemId}}
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "name": "Rice 5kg",
+  "bought": true,
+  "boughtBy": "{{userIdB}}",
+  "version": 1
+}
+
+### Tick it again with the old version
+# expect 409 version_conflict
+PUT {{baseUrl}}/houses/{{houseId}}/shopping-items/{{itemId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Rice 5kg",
+  "bought": true,
+  "version": 1
+}
+
+### Delete the item
+# expect 204
+DELETE {{baseUrl}}/houses/{{houseId}}/shopping-items/{{itemId}}
+Authorization: Bearer {{token}}
+
+### Delete it again
+# expect 204 - a retried delete must not fail
+DELETE {{baseUrl}}/houses/{{houseId}}/shopping-items/{{itemId}}
+Authorization: Bearer {{token}}
+
+### Report an issue
+@issueId = {{reportIssue.response.body.$.id}}
+
+# expect 201, status open, priority medium - fills @issueId
+# @name reportIssue
+POST {{baseUrl}}/houses/{{houseId}}/issues
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "title": "Kitchen tap is leaking",
+  "description": "Drips all night"
+}
+
+### Open issues
+# expect 200, the issue is in the list
+GET {{baseUrl}}/houses/{{houseId}}/issues?status=open
+Authorization: Bearer {{token}}
+
+### Mark the issue fixed
+# expect 200, status fixed, version 2
+PUT {{baseUrl}}/houses/{{houseId}}/issues/{{issueId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Kitchen tap is leaking",
+  "status": "fixed",
+  "version": 1
+}
+
+### Open issues again
+# expect 200 [] - the issue is fixed now
+GET {{baseUrl}}/houses/{{houseId}}/issues?status=open
+Authorization: Bearer {{token}}
+
+### Pay yourself
+# expect 400 validation_failed, fields.toUserId
+POST {{baseUrl}}/houses/{{houseId}}/settlements
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fromUserId": "{{userId}}",
+  "toUserId": "{{userId}}",
+  "amountCents": 50000,
+  "date": "2026-12-05"
+}
+
+### Bina pays Amal back Rs 500
+# expect 201
+POST {{baseUrl}}/houses/{{houseId}}/settlements
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "fromUserId": "{{userIdB}}",
+  "toUserId": "{{userId}}",
+  "amountCents": 50000,
+  "date": "2026-12-05",
+  "note": "Cash"
+}
+
+### Delete the issue
+# expect 204
+DELETE {{baseUrl}}/houses/{{houseId}}/issues/{{issueId}}
+Authorization: Bearer {{token}}
+
+### Add a bill: Amal paid Rs 3000, split between Amal and Bina
+# expect 201
+POST {{baseUrl}}/houses/{{houseId}}/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Electricity",
+  "category": "electricity",
+  "amountCents": 300000,
+  "paidBy": "{{userId}}",
+  "date": "2026-12-04",
+  "splitType": "equal",
+  "shares": [
+    { "userId": "{{userId}}", "amountCents": 150000 },
+    { "userId": "{{userIdB}}", "amountCents": 150000 }
+  ]
+}
+
+### A bill whose shares do not add up
+# expect 400 validation_failed, fields.shares
+POST {{baseUrl}}/houses/{{houseId}}/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Water",
+  "amountCents": 300000,
+  "paidBy": "{{userId}}",
+  "date": "2026-12-04",
+  "shares": [
+    { "userId": "{{userId}}", "amountCents": 150000 },
+    { "userId": "{{userIdB}}", "amountCents": 140000 }
+  ]
+}
+
+### Bills in December
+# expect 200, the Electricity bill
+GET {{baseUrl}}/houses/{{houseId}}/expenses?month=2026-12
+Authorization: Bearer {{token}}
+
+### Bills in November
+# expect 200 []
+GET {{baseUrl}}/houses/{{houseId}}/expenses?month=2026-11
+Authorization: Bearer {{token}}
+
+### Search bills
+# expect 200, the Electricity bill (search ignores upper/lower case)
+GET {{baseUrl}}/houses/{{houseId}}/expenses?q=ELECT
+Authorization: Bearer {{token}}
+
+### Create a chore that rotates between Amal and Bina
+@choreId = {{addChore.response.body.$.id}}
+
+# expect 201, currentIndex 0 - fills @choreId
+# @name addChore
+POST {{baseUrl}}/houses/{{houseId}}/chores
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Bathroom",
+  "frequency": "weekly",
+  "rotation": ["{{userId}}", "{{userIdB}}"]
+}
+
+### Amal does the chore
+# expect 200, currentIndex 1 (Bina's turn), version 2
+POST {{baseUrl}}/houses/{{houseId}}/chores/{{choreId}}/done
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "version": 1
+}
+
+### Done again with the old version
+# expect 409 version_conflict
+POST {{baseUrl}}/houses/{{houseId}}/chores/{{choreId}}/done
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "version": 1
+}
+
+### Bina does it, with the version as a string
+# expect 200, currentIndex 0 again (wraps around), version 3
+POST {{baseUrl}}/houses/{{houseId}}/chores/{{choreId}}/done
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "version": "2"
+}
+
+### Chore history
+# expect 200, two rows, Bina's first (newest first)
+GET {{baseUrl}}/houses/{{houseId}}/chores/{{choreId}}/logs
+Authorization: Bearer {{token}}
+
+### Balances
+# expect 200 - netCents: Amal 100000, Bina -100000
+# and one transfer: Bina pays Amal 100000
+GET {{baseUrl}}/houses/{{houseId}}/balances
+Authorization: Bearer {{tokenB}}
+
+### Everything in the house
+@serverTime = {{changes.response.body.$.serverTime}}
+
+# expect 200 - serverTime, house, and seven lists - fills @serverTime
+# @name changes
+GET {{baseUrl}}/houses/{{houseId}}/changes
+Authorization: Bearer {{token}}
+
+### Changes since the last call
+# expect 200 - all seven lists empty
+GET {{baseUrl}}/houses/{{houseId}}/changes?since={{serverTime}}
+Authorization: Bearer {{token}}
+
+### A since that is not a date
+# expect 400 validation_failed, fields.since
+GET {{baseUrl}}/houses/{{houseId}}/changes?since=hello
+Authorization: Bearer {{token}}
