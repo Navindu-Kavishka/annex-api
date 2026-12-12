@@ -372,3 +372,54 @@ Content-Type: application/json
 # expect 204
 DELETE {{baseUrl}}/houses/{{houseId}}/issues/{{issueId}}
 Authorization: Bearer {{token}}
+
+### Add a bill: Amal paid Rs 3000, split between Amal and Bina
+# expect 201
+POST {{baseUrl}}/houses/{{houseId}}/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Electricity",
+  "category": "electricity",
+  "amountCents": 300000,
+  "paidBy": "{{userId}}",
+  "date": "2026-12-04",
+  "splitType": "equal",
+  "shares": [
+    { "userId": "{{userId}}", "amountCents": 150000 },
+    { "userId": "{{userIdB}}", "amountCents": 150000 }
+  ]
+}
+
+### A bill whose shares do not add up
+# expect 400 validation_failed, fields.shares
+POST {{baseUrl}}/houses/{{houseId}}/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Water",
+  "amountCents": 300000,
+  "paidBy": "{{userId}}",
+  "date": "2026-12-04",
+  "shares": [
+    { "userId": "{{userId}}", "amountCents": 150000 },
+    { "userId": "{{userIdB}}", "amountCents": 140000 }
+  ]
+}
+
+### Bills in December
+# expect 200, the Electricity bill
+GET {{baseUrl}}/houses/{{houseId}}/expenses?month=2026-12
+Authorization: Bearer {{token}}
+
+### Bills in November
+# expect 200 []
+GET {{baseUrl}}/houses/{{houseId}}/expenses?month=2026-11
+Authorization: Bearer {{token}}
+
+### Search bills
+# expect 200, the Electricity bill (search ignores upper/lower case)
+GET {{baseUrl}}/houses/{{houseId}}/expenses?q=ELECT
+Authorization: Bearer {{token}}
