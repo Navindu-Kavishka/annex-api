@@ -423,3 +423,53 @@ Authorization: Bearer {{token}}
 # expect 200, the Electricity bill (search ignores upper/lower case)
 GET {{baseUrl}}/houses/{{houseId}}/expenses?q=ELECT
 Authorization: Bearer {{token}}
+
+### Create a chore that rotates between Amal and Bina
+@choreId = {{addChore.response.body.$.id}}
+
+# expect 201, currentIndex 0 - fills @choreId
+# @name addChore
+POST {{baseUrl}}/houses/{{houseId}}/chores
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Bathroom",
+  "frequency": "weekly",
+  "rotation": ["{{userId}}", "{{userIdB}}"]
+}
+
+### Amal does the chore
+# expect 200, currentIndex 1 (Bina's turn), version 2
+POST {{baseUrl}}/houses/{{houseId}}/chores/{{choreId}}/done
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "version": 1
+}
+
+### Done again with the old version
+# expect 409 version_conflict
+POST {{baseUrl}}/houses/{{houseId}}/chores/{{choreId}}/done
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "version": 1
+}
+
+### Bina does it, with the version as a string
+# expect 200, currentIndex 0 again (wraps around), version 3
+POST {{baseUrl}}/houses/{{houseId}}/chores/{{choreId}}/done
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "version": "2"
+}
+
+### Chore history
+# expect 200, two rows, Bina's first (newest first)
+GET {{baseUrl}}/houses/{{houseId}}/chores/{{choreId}}/logs
+Authorization: Bearer {{token}}

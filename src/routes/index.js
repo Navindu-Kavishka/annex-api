@@ -6,6 +6,7 @@ const shoppingRoutes = require('./shopping');
 const issueRoutes = require('./issues');
 const settlementRoutes = require('./settlements');
 const expenseRoutes = require('./expenses');
+const choreRoutes = require('./chores');
 
 const router = express.Router();
 
@@ -19,5 +20,6 @@ router.use('/houses/:hid/shopping-items', shoppingRoutes);
 router.use('/houses/:hid/issues', issueRoutes);
 router.use('/houses/:hid/settlements', settlementRoutes);
 router.use('/houses/:hid/expenses', expenseRoutes);
+router.use('/houses/:hid/chores', choreRoutes);
 
 module.exports = router;
