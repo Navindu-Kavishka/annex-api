@@ -58,4 +58,50 @@ router.post('/', itemRules, checkValidation, async (req, res) => {
   return res.status(201).json(item);
 });
 
+// PUT /houses/:hid/shopping-items/:id
+const updateRules = [
+  ...itemRules,
+  body('version').isInt({ min: 1 }).withMessage('version is required'),
+];
+
+// update item with version check
+router.put('/:id', updateRules, checkValidation, async (req, res) => {
+  const item = await ShoppingItem.findOneAndUpdate(
+    { _id: req.params.id, houseId: req.houseId, version: req.body.version, deleted: false },
+    { ...pickFields(req.body, FIELDS), $inc: { version: 1 } },
+    { returnDocument: 'after' },
+  );
+  // return updated item
+  if (item) return res.json(item);
+
+  // find item to tell missing from conflict
+  const current = await ShoppingItem.findOne({ _id: req.params.id, houseId: req.houseId });
+  if (!current) {
+    return res.status(404).json({ error: 'not_found', message: 'No such item in this house' });
+  }
+  // send version conflict
+  return res.status(409).json({
+    error: 'version_conflict',
+    message: 'This item changed somewhere else. Reload and try again.',
+    server: current,
+  });
+});
+
+// DELETE /houses/:hid/shopping-items/:id
+router.delete('/:id', async (req, res) => {
+  // find item in this house
+  const item = await ShoppingItem.findOne({ _id: req.params.id, houseId: req.houseId });
+  if (!item) {
+    return res.status(404).json({ error: 'not_found', message: 'No such item in this house' });
+  }
+  // already deleted
+  if (item.deleted) return res.status(204).end();
+
+  // soft delete and bump version
+  item.deleted = true;
+  item.version += 1;
+  await item.save();
+  return res.status(204).end();
+});
+
 module.exports = router;
