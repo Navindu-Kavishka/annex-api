@@ -479,3 +479,21 @@ Authorization: Bearer {{token}}
 # and one transfer: Bina pays Amal 100000
 GET {{baseUrl}}/houses/{{houseId}}/balances
 Authorization: Bearer {{tokenB}}
+
+### Everything in the house
+@serverTime = {{changes.response.body.$.serverTime}}
+
+# expect 200 - serverTime, house, and seven lists - fills @serverTime
+# @name changes
+GET {{baseUrl}}/houses/{{houseId}}/changes
+Authorization: Bearer {{token}}
+
+### Changes since the last call
+# expect 200 - all seven lists empty
+GET {{baseUrl}}/houses/{{houseId}}/changes?since={{serverTime}}
+Authorization: Bearer {{token}}
+
+### A since that is not a date
+# expect 400 validation_failed, fields.since
+GET {{baseUrl}}/houses/{{houseId}}/changes?since=hello
+Authorization: Bearer {{token}}
