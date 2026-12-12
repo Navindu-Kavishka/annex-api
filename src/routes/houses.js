@@ -5,6 +5,7 @@ const Member = require('../models/Member');
 const User = require('../models/User');
 const requireAuth = require('../middleware/auth');
 const checkValidation = require('../middleware/validate');
+const { requireMember } = require('../middleware/membership');
 const { pickFields } = require('../lib/fields');
 
 const router = express.Router();
@@ -59,6 +60,52 @@ router.post('/', houseRules, checkValidation, async (req, res) => {
   return res.status(201).json(house);
 });
 
+const joinRules = [
+  body('inviteCode')
+    .trim()
+    .isLength({ min: 6, max: 6 })
+    .withMessage('The invite code is 6 characters'),
+];
+
+// POST /houses/join { inviteCode } -> 200 even if you are already inside.
+router.post('/join', joinRules, checkValidation, async (req, res) => {
+  const inviteCode = req.body.inviteCode.toUpperCase();
+  const house = await House.findOne({ inviteCode, deleted: false });
+
+  if (!house) {
+    return res.status(404).json({
+      error: 'not_found',
+      message: 'No house uses that invite code',
+    });
+  }
+
+  const existing = await Member.findOne({ houseId: house._id, userId: req.userId });
+
+  if (existing && existing.active && !existing.deleted) {
+    return res.json(house); // already a member: joining twice changes nothing
+  }
+
+  if (existing) {
+    // Left earlier: switch the old row back on instead of making a second one.
+    existing.active = true;
+    existing.deleted = false;
+    existing.role = 'member';
+    existing.version += 1;
+    await existing.save();
+  } else {
+    const user = await User.findById(req.userId);
+    await Member.create({
+      houseId: house._id,
+      userId: req.userId,
+      displayName: user.name,
+      role: 'member',
+      joinedAt: new Date(),
+    });
+  }
+
+  return res.json(house);
+});
+
 // GET /houses/mine -> every house where I am still an active member.
 router.get('/mine', async (req, res) => {
   const memberships = await Member.find({ userId: req.userId, active: true, deleted: false });
@@ -67,6 +114,14 @@ router.get('/mine', async (req, res) => {
     updatedAt: -1,
   });
   return res.json(houses);
+});
+
+router.get('/:hid', requireMember, async (req, res) => {
+  const house = await House.findOne({ _id: req.houseId, deleted: false });
+  if (!house) {
+    return res.status(404).json({ error: 'not_found', message: 'House not found' });
+  }
+  return res.json(house);
 });
 
 module.exports = router;
