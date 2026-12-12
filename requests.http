@@ -304,3 +304,71 @@ Authorization: Bearer {{token}}
 # expect 204 - a retried delete must not fail
 DELETE {{baseUrl}}/houses/{{houseId}}/shopping-items/{{itemId}}
 Authorization: Bearer {{token}}
+
+### Report an issue
+@issueId = {{reportIssue.response.body.$.id}}
+
+# expect 201, status open, priority medium - fills @issueId
+# @name reportIssue
+POST {{baseUrl}}/houses/{{houseId}}/issues
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "title": "Kitchen tap is leaking",
+  "description": "Drips all night"
+}
+
+### Open issues
+# expect 200, the issue is in the list
+GET {{baseUrl}}/houses/{{houseId}}/issues?status=open
+Authorization: Bearer {{token}}
+
+### Mark the issue fixed
+# expect 200, status fixed, version 2
+PUT {{baseUrl}}/houses/{{houseId}}/issues/{{issueId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Kitchen tap is leaking",
+  "status": "fixed",
+  "version": 1
+}
+
+### Open issues again
+# expect 200 [] - the issue is fixed now
+GET {{baseUrl}}/houses/{{houseId}}/issues?status=open
+Authorization: Bearer {{token}}
+
+### Pay yourself
+# expect 400 validation_failed, fields.toUserId
+POST {{baseUrl}}/houses/{{houseId}}/settlements
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fromUserId": "{{userId}}",
+  "toUserId": "{{userId}}",
+  "amountCents": 50000,
+  "date": "2026-12-05"
+}
+
+### Bina pays Amal back Rs 500
+# expect 201
+POST {{baseUrl}}/houses/{{houseId}}/settlements
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{
+  "fromUserId": "{{userIdB}}",
+  "toUserId": "{{userId}}",
+  "amountCents": 50000,
+  "date": "2026-12-05",
+  "note": "Cash"
+}
+
+### Delete the issue
+# expect 204
+DELETE {{baseUrl}}/houses/{{houseId}}/issues/{{issueId}}
+Authorization: Bearer {{token}}
