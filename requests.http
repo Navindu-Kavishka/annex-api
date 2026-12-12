@@ -473,3 +473,9 @@ Content-Type: application/json
 # expect 200, two rows, Bina's first (newest first)
 GET {{baseUrl}}/houses/{{houseId}}/chores/{{choreId}}/logs
 Authorization: Bearer {{token}}
+
+### Balances
+# expect 200 - netCents: Amal 100000, Bina -100000
+# and one transfer: Bina pays Amal 100000
+GET {{baseUrl}}/houses/{{houseId}}/balances
+Authorization: Bearer {{tokenB}}
