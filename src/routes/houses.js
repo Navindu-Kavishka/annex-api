@@ -5,7 +5,7 @@ const Member = require('../models/Member');
 const User = require('../models/User');
 const requireAuth = require('../middleware/auth');
 const checkValidation = require('../middleware/validate');
-const { requireMember } = require('../middleware/membership');
+const { requireMember, requireAdmin } = require('../middleware/membership');
 const { pickFields } = require('../lib/fields');
 
 const router = express.Router();
@@ -60,6 +60,7 @@ router.post('/', houseRules, checkValidation, async (req, res) => {
   return res.status(201).json(house);
 });
 
+// invite code validation rules
 const joinRules = [
   body('inviteCode')
     .trim()
@@ -69,9 +70,11 @@ const joinRules = [
 
 // POST /houses/join { inviteCode } -> 200 even if you are already inside.
 router.post('/join', joinRules, checkValidation, async (req, res) => {
+  // find house by invite code
   const inviteCode = req.body.inviteCode.toUpperCase();
   const house = await House.findOne({ inviteCode, deleted: false });
 
+  // no house found
   if (!house) {
     return res.status(404).json({
       error: 'not_found',
@@ -79,12 +82,14 @@ router.post('/join', joinRules, checkValidation, async (req, res) => {
     });
   }
 
+  // look for existing membership
   const existing = await Member.findOne({ houseId: house._id, userId: req.userId });
 
   if (existing && existing.active && !existing.deleted) {
     return res.json(house); // already a member: joining twice changes nothing
   }
 
+  // rejoin old membership
   if (existing) {
     // Left earlier: switch the old row back on instead of making a second one.
     existing.active = true;
@@ -116,12 +121,47 @@ router.get('/mine', async (req, res) => {
   return res.json(houses);
 });
 
+// get one house
 router.get('/:hid', requireMember, async (req, res) => {
   const house = await House.findOne({ _id: req.houseId, deleted: false });
   if (!house) {
     return res.status(404).json({ error: 'not_found', message: 'House not found' });
   }
   return res.json(house);
+});
+
+// house update validation rules
+const houseUpdateRules = [
+  ...houseRules,
+  body('version').isInt({ min: 1 }).withMessage('version is required'),
+];
+
+// edit house details
+router.put('/:hid', requireMember, requireAdmin, houseUpdateRules, checkValidation, async (req, res) => {
+  const house = await House.findOneAndUpdate(
+    { _id: req.houseId, version: req.body.version, deleted: false },
+    { ...pickFields(req.body, HOUSE_FIELDS), $inc: { version: 1 } },
+    { returnDocument: 'after' },
+  );
+  if (house) return res.json(house);
+
+  // check why update failed
+  const current = await House.findOne({ _id: req.houseId });
+  if (!current) {
+    return res.status(404).json({ error: 'not_found', message: 'House not found' });
+  }
+  // version conflict response
+  return res.status(409).json({
+    error: 'version_conflict',
+    message: 'This house changed somewhere else. Reload and try again.',
+    server: current,
+  });
+});
+
+// soft delete house
+router.delete('/:hid', requireMember, requireAdmin, async (req, res) => {
+  await House.updateOne({ _id: req.houseId }, { deleted: true, $inc: { version: 1 } });
+  return res.status(204).end();
 });
 
 module.exports = router;
