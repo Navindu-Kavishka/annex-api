@@ -1,4 +1,4 @@
-@baseUrl = https://annex-api-8aox.onrender.com/api/v1
+@baseUrl = http://localhost:3000/api/v1
 # After you deploy (1.17), swap the line above for your Render URL, e.g.
 # @baseUrl = https://annex-api.onrender.com/api/v1
 
