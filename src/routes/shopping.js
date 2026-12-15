@@ -23,7 +23,7 @@ const itemRules = [
   body('boughtBy').optional({ values: 'null' }).isString(),
 ];
 
-// GET /houses/:hid/shopping-items
+// list shopping items
 router.get('/', async (req, res) => {
   // load house shopping items
   const items = await ShoppingItem.find({
@@ -33,7 +33,7 @@ router.get('/', async (req, res) => {
   return res.json(items);
 });
 
-// POST /houses/:hid/shopping-items
+// create shopping item
 router.post('/', itemRules, checkValidation, async (req, res) => {
   // retry with existing id
   if (req.body.id) {
@@ -58,7 +58,7 @@ router.post('/', itemRules, checkValidation, async (req, res) => {
   return res.status(201).json(item);
 });
 
-// PUT /houses/:hid/shopping-items/:id
+// update shopping item
 const updateRules = [
   ...itemRules,
   body('version').isInt({ min: 1 }).withMessage('version is required'),
@@ -87,7 +87,7 @@ router.put('/:id', updateRules, checkValidation, async (req, res) => {
   });
 });
 
-// DELETE /houses/:hid/shopping-items/:id
+// delete shopping item
 router.delete('/:id', async (req, res) => {
   // find item in this house
   const item = await ShoppingItem.findOne({ _id: req.params.id, houseId: req.houseId });

@@ -13,7 +13,7 @@ const rules = [
   body('status').optional().isIn(['open', 'in_progress', 'fixed']).withMessage('Status must be open, in_progress or fixed'),
 ];
 
-// The issues screen has filter chips: open, in progress, fixed.
+// issue status values
 function filter(req, query) {
   // filter by status
   if (req.query.status) query.status = req.query.status;

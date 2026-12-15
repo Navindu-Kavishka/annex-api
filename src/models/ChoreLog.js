@@ -1,8 +1,7 @@
 const { Schema, model } = require('mongoose');
 const { applySyncFields } = require('../lib/syncFields');
 
-// Append-only history: who cleaned what, and when. Used by the chore screen
-// and by /changes, so old phones learn about chores done while they slept.
+// chore history log
 const choreLogSchema = new Schema({
   // chore log fields
   houseId: { type: String, required: true, index: true },

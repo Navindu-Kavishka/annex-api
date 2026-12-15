@@ -1,5 +1,4 @@
-// Copy only the fields a client is allowed to set. Everything else
-// (houseId, version, createdAt, deleted) belongs to the server.
+// copy allowed client fields
 function pickFields(source, allowed) {
   const result = {};
   // copy allowed fields that are set
@@ -9,7 +8,7 @@ function pickFields(source, allowed) {
   return result;
 }
 
-// Turn user text into a safe regular expression for search.
+// escape search text into regex
 function escapeRegex(text) {
   // escape special regex characters
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

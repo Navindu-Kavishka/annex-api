@@ -15,8 +15,7 @@ const router = express.Router();
 router.use('/auth', authRoutes);
 router.use('/houses', houseRoutes);
 
-// Everything inside one house. Each of these routers starts with requireMember,
-// so a stranger gets 403 before any handler runs.
+// house routes
 router.use('/houses/:hid/members', memberRoutes);
 router.use('/houses/:hid/shopping-items', shoppingRoutes);
 router.use('/houses/:hid/issues', issueRoutes);

@@ -4,7 +4,7 @@ const Member = require('../models/Member');
 const checkValidation = require('../middleware/validate');
 const { requireMember, requireAdmin } = require('../middleware/membership');
 
-// mergeParams keeps :hid from the parent route (/houses/:hid/members).
+// keep parent house id
 const router = express.Router({ mergeParams: true });
 
 // only house members allowed
@@ -45,7 +45,7 @@ router.put('/:id', requireAdmin, roleRules, checkValidation, async (req, res) =>
   });
 });
 
-// An admin can remove anybody; everybody can remove (leave) themselves.
+// remove member or leave
 router.delete('/:id', async (req, res) => {
   const member = await Member.findOne({ _id: req.params.id, houseId: req.houseId });
   if (!member) {

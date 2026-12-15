@@ -34,7 +34,7 @@ const rules = [
   body('note').optional().isString(),
 ];
 
-// The one rule that protects the balance maths: shares must add up to the bill.
+// check shares match the bill
 function checkBody(requestBody) {
   const shares = Array.isArray(requestBody.shares) ? requestBody.shares : [];
   const sum = shares.reduce((total, share) => total + Number(share.amountCents || 0), 0);
@@ -46,7 +46,7 @@ function checkBody(requestBody) {
   return null;
 }
 
-// "?month=2026-12" as a date range, because dates are stored as ISO strings.
+// parse month into date range
 function monthRange(month) {
   const [year, monthNumber] = month.split('-').map(Number);
   const nextMonth = new Date(Date.UTC(year, monthNumber, 1));

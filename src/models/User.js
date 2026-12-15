@@ -12,7 +12,7 @@ const userSchema = new Schema(
   { timestamps: true },
 );
 
-// The hash never leaves the server, and the app expects "id".
+// hide hash and expose id
 userSchema.set('toJSON', {
   versionKey: false,
   transform(doc, json) {

@@ -1,7 +1,6 @@
 const jwt = require('jsonwebtoken');
 
-// Every protected route needs a valid "Authorization: Bearer <jwt>" header.
-// On success we only keep the user id; the route loads what else it needs.
+// check bearer token
 function requireAuth(req, res, next) {
   const [scheme, token] = (req.headers.authorization || '').split(' ');
 

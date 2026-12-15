@@ -1,8 +1,7 @@
 const { Schema, model } = require('mongoose');
 const { applySyncFields } = require('../lib/syncFields');
 
-// "A paid B back Rs 600". Kept as its own record so balances can be recomputed
-// from the full history instead of being stored as a number.
+// settlement payment record
 const settlementSchema = new Schema({
   // settlement fields
   houseId: { type: String, required: true, index: true },

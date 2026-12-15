@@ -14,7 +14,7 @@ const rules = [
   body('note').optional().isString(),
 ];
 
-// Paying yourself would cancel out; it is a typo, not a payment.
+// block paying yourself
 function checkBody(body) {
   if (body.fromUserId && body.fromUserId === body.toUserId) {
     return { toUserId: 'Pick a different person to pay' };

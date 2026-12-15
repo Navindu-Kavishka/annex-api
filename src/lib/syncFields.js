@@ -1,14 +1,13 @@
 const crypto = require('node:crypto');
 
-// The app speaks "id", never "_id". Same for every synced record.
+// expose id instead of _id
 function idInsteadOfUnderscore(doc, json) {
   json.id = json._id;
   delete json._id;
   return json;
 }
 
-// Every synced record gets the same four sync fields, so the phone can
-// create records offline, detect conflicts and learn about deletions.
+// add sync fields to record
 function applySyncFields(schema) {
   schema.add({
     _id: { type: String, default: () => crypto.randomUUID() },
