@@ -1,7 +1,6 @@
 const { validationResult } = require('express-validator');
 
-// Runs after a list of express-validator rules. Turns the first message per
-// field into the error shape the Flutter app already knows how to show.
+// return validation errors
 function checkValidation(req, res, next) {
   const result = validationResult(req);
   if (result.isEmpty()) return next();

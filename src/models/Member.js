@@ -1,8 +1,7 @@
 const { Schema, model } = require('mongoose');
 const { applySyncFields } = require('../lib/syncFields');
 
-// The join between a user and a house. Keeping displayName here means an old
-// house still shows who paid what after somebody renames their account.
+// house member record
 const memberSchema = new Schema({
   houseId: { type: String, required: true, index: true },
   userId: { type: String, required: true, index: true },

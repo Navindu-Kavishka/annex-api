@@ -1,7 +1,7 @@
 const { Schema, model } = require('mongoose');
 const { applySyncFields } = require('../lib/syncFields');
 
-// rotation holds the user ids in turn order; currentIndex is whose turn it is.
+// chore rotation and current turn
 const choreSchema = new Schema({
   // house and chore details
   houseId: { type: String, required: true, index: true },

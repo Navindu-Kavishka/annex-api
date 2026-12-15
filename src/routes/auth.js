@@ -9,8 +9,7 @@ const { pickFields } = require('../lib/fields');
 
 const router = express.Router();
 
-// The token carries only the user id (as "sub"). Everything else is loaded
-// from the database, so a renamed user never has a stale token.
+// sign token with user id
 function signToken(userId) {
   return jwt.sign({ sub: userId }, process.env.JWT_SECRET, { expiresIn: '30d' });
 }
@@ -53,8 +52,7 @@ router.post('/login', loginRules, checkValidation, async (req, res) => {
   const passwordMatches = user && (await bcrypt.compare(req.body.password, user.passwordHash));
 
   if (!passwordMatches) {
-    // Same answer for "no such email" and "wrong password": do not tell
-    // strangers which emails are registered.
+    // reject bad login
     return res.status(401).json({
       error: 'unauthorized',
       message: 'Email or password is wrong',

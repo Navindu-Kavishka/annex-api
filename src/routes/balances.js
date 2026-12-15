@@ -11,7 +11,7 @@ const router = express.Router({ mergeParams: true });
 // only house members allowed
 router.use(requireMember);
 
-// GET /houses/:hid/balances -> net per member plus the shortest way to settle.
+// get house balances
 router.get('/', async (req, res) => {
   // load members, expenses and settlements
   const [members, expenses, settlements] = await Promise.all([

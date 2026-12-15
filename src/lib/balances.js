@@ -1,21 +1,21 @@
-// Balance maths, in integer cents. Positive net = that person is owed money.
+// calculate balances in cents
 function netByUser(members, expenses, settlements) {
   // start everyone at zero
   const net = new Map(members.map((member) => [member.userId, 0]));
 
   // add cents to a member
   function addToNet(userId, cents) {
-    if (!net.has(userId)) return; // someone left the house: ignore their old rows
+    if (!net.has(userId)) return; // ignore former members
     net.set(userId, net.get(userId) + cents);
   }
 
-  // Whoever paid gets the money back; everybody pays their own share.
+  // credit payer, debit each share
   for (const expense of expenses) {
     addToNet(expense.paidBy, expense.amountCents);
     for (const share of expense.shares) addToNet(share.userId, -share.amountCents);
   }
 
-  // A settlement already moved real money, so it cancels part of the debt.
+  // apply settlements to balances
   for (const settlement of settlements) {
     addToNet(settlement.fromUserId, settlement.amountCents);
     addToNet(settlement.toUserId, -settlement.amountCents);
@@ -25,8 +25,7 @@ function netByUser(members, expenses, settlements) {
   return net;
 }
 
-// Greedy: the biggest debtor pays the biggest creditor until everybody is at zero.
-// This gives at most (people - 1) transfers, which is all a house needs.
+// match debtors with creditors
 function whoOwesWhom(net) {
   // list of debtors
   const debtors = [...net.entries()]
@@ -63,7 +62,7 @@ function whoOwesWhom(net) {
   return transfers;
 }
 
-// The API shape: per-member net plus the short list of "who pays whom".
+// build balances response
 function calculateBalances(members, expenses, settlements) {
   const net = netByUser(members, expenses, settlements);
 

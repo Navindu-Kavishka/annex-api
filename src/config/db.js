@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 
-// One shared connection for the whole process. Mongoose queues queries until
-// the connection is open, so routes can be registered before we connect.
+// shared database connection
 async function connectDatabase() {
   const uri = process.env.MONGODB_URI;
   if (!uri) {

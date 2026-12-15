@@ -1,7 +1,6 @@
 const Member = require('../models/Member');
 
-// Blocks every /houses/:hid/... route for people who are not in that house.
-// Loaded once per request, so nested routers can reuse it for free.
+// require house membership
 async function requireMember(req, res, next) {
   if (req.member) return next();
 
@@ -27,7 +26,7 @@ async function requireMember(req, res, next) {
   return next();
 }
 
-// Runs after requireMember, so req.member always exists here.
+// read current member
 function requireAdmin(req, res, next) {
   // reject non admin members
   if (req.member.role !== 'admin') {

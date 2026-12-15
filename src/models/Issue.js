@@ -1,7 +1,7 @@
 const { Schema, model } = require('mongoose');
 const { applySyncFields } = require('../lib/syncFields');
 
-// Problems the tenants want the landlord to fix.
+// house issues
 const issueSchema = new Schema({
   // house link
   houseId: { type: String, required: true, index: true },

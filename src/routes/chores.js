@@ -27,7 +27,7 @@ const rules = [
   body('lastDoneAt').optional({ values: 'null' }).isString(),
 ];
 
-// currentIndex is an array position, so it must point at somebody.
+// keep current index in range
 function checkBody(requestBody) {
   if (
     Array.isArray(requestBody.rotation) &&
@@ -44,8 +44,7 @@ const router = express.Router({ mergeParams: true });
 // house members only
 router.use(requireMember);
 
-// POST /houses/:hid/chores/:id/done { version }
-// Doing a chore is not a normal update: the turn moves on and we log it.
+// mark chore as done
 router.post(
   '/:id/done',
   [body('version').isInt({ min: 1 }).withMessage('version is required').toInt()],
@@ -90,7 +89,7 @@ router.post(
   },
 );
 
-// GET /houses/:hid/chores/:id/logs -> newest first.
+// list chore logs newest first
 router.get('/:id/logs', async (req, res) => {
   const logs = await ChoreLog.find({
     choreId: req.params.id,

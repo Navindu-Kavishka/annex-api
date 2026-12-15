@@ -4,10 +4,7 @@ const { requireMember } = require('../middleware/membership');
 const checkValidation = require('../middleware/validate');
 const { pickFields } = require('./fields');
 
-// One router for a "list of things inside a house": list, retry-safe create,
-// versioned update, soft delete. Issues, settlements and expenses are exactly
-// this shape. Chores need an extra "done" action and a log, so they wrap this
-// router in their own.
+// house item router
 function crudRouter({ model, fields, createdField, rules = [], checkBody, filter }) {
   // router keeps house id param
   const router = express.Router({ mergeParams: true });
@@ -26,8 +23,7 @@ function crudRouter({ model, fields, createdField, rules = [], checkBody, filter
 
   // create record
   router.post('/', rules, checkValidation, async (req, res) => {
-    // The phone makes the id. If we already have that id, this POST is a retry
-    // after a lost response: answer 200 with the stored record, not a duplicate.
+    // return existing record on retry
     const id = req.body.id;
     if (id) {
       const existing = await model.findOne({ _id: id, houseId: req.houseId });
@@ -53,7 +49,7 @@ function crudRouter({ model, fields, createdField, rules = [], checkBody, filter
     // save new record
     const doc = await model.create({
       ...pickFields(req.body, fields),
-      _id: id, // undefined here lets the schema generate one
+      _id: id, // let schema create id
       houseId: req.houseId,
       [createdField]: req.userId,
     });
@@ -76,8 +72,7 @@ function crudRouter({ model, fields, createdField, rules = [], checkBody, filter
         });
       }
 
-      // The version in the filter is the whole trick: if the stored version is
-      // different, nothing matches and we can tell the caller why.
+      // update matching version only
       const doc = await model.findOneAndUpdate(
         {
           _id: req.params.id,
@@ -115,7 +110,7 @@ function crudRouter({ model, fields, createdField, rules = [], checkBody, filter
         message: 'No such record in this house',
       });
     }
-    if (doc.deleted) return res.status(204).end(); // deleting twice is fine
+    if (doc.deleted) return res.status(204).end(); // allow repeat delete
 
     // mark deleted and bump version
     doc.deleted = true;

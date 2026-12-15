@@ -5,8 +5,7 @@ const connectDatabase = require('./config/db');
 
 const port = process.env.PORT || 3000;
 
-// Connect first, then listen. A server that accepts requests without a
-// database only produces confusing 500s.
+// connect database then listen
 connectDatabase()
   .then(() => {
     app.listen(port, () => {

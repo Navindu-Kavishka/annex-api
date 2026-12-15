@@ -15,9 +15,7 @@ const router = express.Router({ mergeParams: true });
 // members only
 router.use(requireMember);
 
-// GET /houses/:hid/changes?since=ISO
-// Everything that changed after `since`, deleted records included, so an
-// offline phone can catch up in one request and store serverTime for next time.
+// get changes since last sync
 router.get('/', async (req, res) => {
   // parse since date
   let since = null;
@@ -33,8 +31,7 @@ router.get('/', async (req, res) => {
     }
   }
 
-  // Read the clock before the queries run: anything changed while we are
-  // reading has a later updatedAt, so the next pull still sees it.
+  // read server time first
   const serverTime = new Date().toISOString();
   // current house id
   const houseId = req.houseId;
@@ -47,7 +44,7 @@ router.get('/', async (req, res) => {
   // load all changed records
   const [house, members, expenses, settlements, chores, choreLogs, shoppingItems, issues] =
     await Promise.all([
-      House.findOne({ _id: houseId }), // always sent: the app needs the name and invite code
+      House.findOne({ _id: houseId }), // always send house name
       Member.find(onlyChangedSince({ houseId })),
       Expense.find(onlyChangedSince({ houseId })),
       Settlement.find(onlyChangedSince({ houseId })),

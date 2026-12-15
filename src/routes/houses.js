@@ -14,7 +14,7 @@ router.use(requireAuth);
 
 const HOUSE_FIELDS = ['name', 'address', 'landlordName', 'landlordPhone'];
 
-// No 0/O or 1/I: people read this code aloud or copy it from a screenshot.
+// invite code characters
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function makeInviteCode() {
@@ -40,7 +40,7 @@ const houseRules = [
   body('landlordPhone').optional().isLength({ max: 20 }).withMessage('Landlord phone is too long'),
 ];
 
-// POST /houses -> the creator becomes the first admin member.
+// create house with admin
 router.post('/', houseRules, checkValidation, async (req, res) => {
   const house = await House.create({
     ...pickFields(req.body, HOUSE_FIELDS),
@@ -68,7 +68,7 @@ const joinRules = [
     .withMessage('The invite code is 6 characters'),
 ];
 
-// POST /houses/join { inviteCode } -> 200 even if you are already inside.
+// join house by invite code
 router.post('/join', joinRules, checkValidation, async (req, res) => {
   // find house by invite code
   const inviteCode = req.body.inviteCode.toUpperCase();
@@ -86,12 +86,12 @@ router.post('/join', joinRules, checkValidation, async (req, res) => {
   const existing = await Member.findOne({ houseId: house._id, userId: req.userId });
 
   if (existing && existing.active && !existing.deleted) {
-    return res.json(house); // already a member: joining twice changes nothing
+    return res.json(house); // skip existing member
   }
 
   // rejoin old membership
   if (existing) {
-    // Left earlier: switch the old row back on instead of making a second one.
+    // reactivate old member row
     existing.active = true;
     existing.deleted = false;
     existing.role = 'member';
@@ -111,7 +111,7 @@ router.post('/join', joinRules, checkValidation, async (req, res) => {
   return res.json(house);
 });
 
-// GET /houses/mine -> every house where I am still an active member.
+// list my houses
 router.get('/mine', async (req, res) => {
   const memberships = await Member.find({ userId: req.userId, active: true, deleted: false });
   const houseIds = memberships.map((member) => member.houseId);

@@ -1,10 +1,8 @@
-// Everything that reaches this point is a real failure: a thrown error or a
-// rejected promise. Answer with the same error shape as the rest of the API.
+// handle server errors
 function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
 
-  // Mongoose says "ValidationError" when a value does not fit the schema
-  // (an unknown enum value, for example). That is a user mistake, not a crash.
+  // handle schema validation error
   if (err.name === 'ValidationError') {
     const fields = {};
     for (const [field, detail] of Object.entries(err.errors)) {
@@ -17,7 +15,7 @@ function errorHandler(err, req, res, next) {
     });
   }
 
-  // express.json() throws this when the body is not valid JSON.
+  // handle invalid json body
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({
       error: 'validation_failed',
@@ -32,7 +30,7 @@ function errorHandler(err, req, res, next) {
   });
 }
 
-// No route matched the request.
+// route not found
 function notFound(req, res) {
   return res.status(404).json({
     error: 'not_found',

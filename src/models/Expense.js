@@ -1,8 +1,7 @@
 const { Schema, model } = require('mongoose');
 const { applySyncFields } = require('../lib/syncFields');
 
-// One line of a bill: "Anupa owes 1000.00 of this 3000.00 bill".
-// _id: false because a share is not a thing the app can address on its own.
+// bill share line
 const shareSchema = new Schema(
   {
     userId: { type: String, required: true },
